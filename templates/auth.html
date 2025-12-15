@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FarmConnect | Welcome</title>
+  
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+  <style>
+    /* --- PAGE SPECIFIC STYLES --- */
+    body {
+      /* High quality farm/nature background */
+      background: url('https://images.unsplash.com/photo-1625246333195-58196b3c48e7?ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80') no-repeat center center fixed;
+      background-size: cover;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Dark/Green Overlay to make text pop */
+    .bg-overlay {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: linear-gradient(135deg, rgba(0, 184, 148, 0.6), rgba(9, 132, 227, 0.6));
+      z-index: -1;
+    }
+
+    .auth-card {
+      background: rgba(255, 255, 255, 0.85); /* Milky Glass */
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 40px;
+      border-radius: 24px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Decorative Circle */
+    .auth-card::before {
+      content: '';
+      position: absolute;
+      top: -50px; right: -50px;
+      width: 100px; height: 100px;
+      background: var(--accent);
+      border-radius: 50%;
+      opacity: 0.5;
+      filter: blur(40px);
+    }
+
+    .brand-title {
+      font-size: 2rem;
+      color: var(--primary-dark);
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+
+    .brand-subtitle {
+      color: #636e72;
+      font-size: 0.9rem;
+      margin-bottom: 30px;
+    }
+
+    /* Input Group Styling */
+    .input-group {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .input-group i {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--primary);
+      font-size: 1.1rem;
+      z-index: 10;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 15px 15px 15px 45px; /* Space for icon */
+      border: none;
+      background: rgba(255,255,255,0.7);
+      border-radius: 12px;
+      box-shadow: inset 2px 2px 5px rgba(0,0,0,0.05);
+      font-size: 1rem;
+      transition: all 0.3s ease;
+    }
+
+    .input-group input:focus {
+      background: white;
+      box-shadow: 0 5px 15px rgba(0, 184, 148, 0.2);
+      transform: scale(1.02);
+    }
+
+    /* Custom Button */
+    .btn-auth {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(to right, var(--primary), var(--primary-dark));
+      color: white;
+      font-size: 1.1rem;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      margin-top: 10px;
+      box-shadow: 0 5px 15px rgba(0, 184, 148, 0.4);
+      transition: transform 0.2s;
+    }
+
+    .btn-auth:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 184, 148, 0.6);
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+    .alert.danger { background: #ff7675; color: white; }
+    .alert.success { background: #00b894; color: white; }
+    .alert.warning { background: #fdcb6e; color: #d63031; }
+
+    /* Toggle Link */
+    .toggle-text {
+      margin-top: 25px;
+      font-size: 0.9rem;
+      color: #2d3436;
+    }
+    .toggle-text a {
+      color: var(--primary-dark);
+      font-weight: bold;
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+      transition: 0.3s;
+    }
+    .toggle-text a:hover {
+      border-bottom: 2px solid var(--primary);
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="bg-overlay"></div>
+
+  <div class="auth-card fade-in">
+    
+    <div style="margin-bottom: 20px;">
+      <i class="fas fa-leaf" style="font-size: 3rem; color: var(--primary); margin-bottom: 10px;"></i>
+      <h1 class="brand-title" id="displayTitle">Welcome Back</h1>
+      <p class="brand-subtitle" id="displaySubtitle">Enter your details to access your farm.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert {{ category }}">
+            <i class="fas fa-info-circle"></i> {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" id="authForm">
+      <input type="hidden" name="action" id="formAction" value="login">
+
+      <div id="signupFields" style="display: none;">
+        <div class="input-group">
+          <i class="fas fa-user"></i>
+          <input type="text" name="name" placeholder="Full Name">
+        </div>
+
+        <div class="input-group">
+          <i class="fas fa-phone"></i>
+          <span style="position: absolute; left: 45px; top: 16px; color: #666; font-size: 0.9rem; z-index: 11;">+91</span>
+          <input type="text" name="phone" placeholder="Phone Number" maxlength="10" pattern="[0-9]{10}" style="padding-left: 80px;">
+        </div>
+      </div>
+
+      <div class="input-group">
+        <i class="fas fa-envelope"></i>
+        <input type="email" name="email" placeholder="Email Address" required>
+      </div>
+
+      <div class="input-group">
+        <i class="fas fa-lock"></i>
+        <input type="password" name="password" placeholder="Password" required>
+      </div>
+
+      <button type="submit" class="btn-auth" id="submitBtn">Login</button>
+    </form>
+
+    <div class="toggle-text">
+      <span id="toggleText">New here? <a href="#" id="toggleLink">Create Account</a></span>
+    </div>
+
+  </div>
+
+  <script>
+    const toggleLink = document.getElementById('toggleLink');
+    const formAction = document.getElementById('formAction');
+    const signupFields = document.getElementById('signupFields');
+    const submitBtn = document.getElementById('submitBtn');
+    const displayTitle = document.getElementById('displayTitle');
+    const displaySubtitle = document.getElementById('displaySubtitle');
+    const toggleText = document.getElementById('toggleText');
+
+    let isLogin = true;
+
+    toggleLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      isLogin = !isLogin;
+
+      if (isLogin) {
+        // Switch to Login View
+        displayTitle.textContent = "Welcome Back";
+        displaySubtitle.textContent = "Enter your details to access your farm.";
+        formAction.value = "login";
+        signupFields.style.display = "none";
+        submitBtn.textContent = "Login";
+        toggleText.innerHTML = `New here? <a href="#" id="toggleLink">Create Account</a>`;
+      } else {
+        // Switch to Signup View
+        displayTitle.textContent = "Join FarmConnect";
+        displaySubtitle.textContent = "Start trading and connecting today.";
+        formAction.value = "signup";
+        signupFields.style.display = "block";
+        submitBtn.textContent = "Sign Up";
+        toggleText.innerHTML = `Already have an account? <a href="#" id="toggleLink">Login</a>`;
+      }
+      
+      // Re-attach listener because innerHTML replaced the element
+      document.getElementById('toggleLink').addEventListener('click', arguments.callee);
+    });
+  </script>
+
+</body>
+</html>

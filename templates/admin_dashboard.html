@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Payout Terminal</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; padding: 0; display: flex; height: 100vh; overflow: hidden; }
+
+        /* SIDEBAR */
+        .sidebar { width: 250px; background: #2d3436; color: white; display: flex; flex-direction: column; padding: 20px; }
+        .brand { font-size: 1.2rem; font-weight: bold; margin-bottom: 40px; color: #00b894; display: flex; align-items: center; gap: 10px; }
+        
+        .menu-item { border-radius: 8px; margin-bottom: 5px; transition: 0.2s; color: #b2bec3; cursor: pointer; }
+        .menu-item:hover, .menu-item.active { background: rgba(255, 255, 255, 0.1); color: white; }
+        
+        /* Specific style for links inside menu items to fill the space */
+        .menu-link { display: flex; align-items: center; gap: 10px; padding: 12px; text-decoration: none; color: inherit; width: 100%; box-sizing: border-box; }
+
+        /* MAIN CONTENT */
+        .main { flex: 1; padding: 30px; overflow-y: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .header h2 { margin: 0; color: #2d3436; }
+
+        /* TABLE */
+        .table-card { background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8f9fa; padding: 15px; text-align: left; color: #636e72; font-size: 0.85rem; text-transform: uppercase; }
+        td { padding: 15px; border-bottom: 1px solid #eee; color: #2d3436; font-size: 0.95rem; }
+        tr:hover { background: #fcfcfc; }
+
+        /* BUTTONS */
+        .btn-pay { background: #00b894; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-pay:hover { background: #00a383; transform: scale(1.05); }
+        .btn-disabled { background: #eee; color: #aaa; border: none; padding: 8px 15px; border-radius: 6px; cursor: default; }
+
+        /* DETAILED MODAL */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.6); display: none; justify-content: center; align-items: center; backdrop-filter: blur(5px); z-index: 100; }
+        
+        .payout-card { background: white; width: 700px; /* Wider for details */ border-radius: 20px; padding: 0; overflow: hidden; display: flex; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); position: relative; }
+        
+        /* Left Side of Modal (Details) */
+        .modal-details { flex: 1; padding: 30px; background: #fff; border-right: 1px solid #eee; }
+        .detail-row { display: flex; justify-content: space-between; margin-bottom: 12px; border-bottom: 1px dashed #f0f0f0; padding-bottom: 8px; }
+        .detail-row span:first-child { color: #aaa; font-size: 0.85rem; font-weight: 600; }
+        .detail-row span:last-child { color: #2d3436; font-weight: 500; text-align: right; }
+        
+        /* Right Side of Modal (QR & Action) */
+        .modal-action { width: 300px; padding: 30px; background: #f8f9fa; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 1.5rem; cursor: pointer; color: #aaa; z-index: 10; }
+
+        .qr-box { background: white; padding: 15px; border-radius: 12px; border: 2px solid #e1e1e1; margin-bottom: 15px; }
+        .qr-box img { width: 160px; height: 160px; object-fit: contain; }
+
+        .upi-tag { background: #dfe6e9; padding: 8px 12px; border-radius: 6px; font-family: monospace; font-size: 0.9rem; color: #2d3436; margin-bottom: 20px; word-break: break-all; }
+
+        .confirm-btn { background: #2d3436; color: white; width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; text-decoration: none; display: block; box-sizing: border-box; }
+        .confirm-btn:hover { background: #000; }
+
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <div class="brand">
+            <i class="fas fa-leaf"></i> ADMIN PANEL
+        </div>
+
+        <div class="menu-item active">
+            <div class="menu-link"><i class="fas fa-wallet"></i> Payouts</div>
+        </div>
+
+        <div class="menu-item">
+            <div class="menu-link"><i class="fas fa-users"></i> Users</div>
+        </div>
+
+        <div class="menu-item" style="margin-top: auto;">
+            <a href="{{ url_for('logout') }}" class="menu-link" style="color: #e17055;">
+                <i class="fas fa-sign-out-alt"></i> Exit
+            </a>
+        </div>
+    </div>
+
+
+    <div class="main">
+        <div class="header">
+            <h2>Seller Payouts</h2>
+            <div><span style="color: #636e72;">Super Admin Dashboard</span></div>
+        </div>
+
+        <div class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Date</th>
+                        <th>Item</th>
+                        <th>Seller</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td><span style="font-family: monospace;">#{{ order.order_id }}</span></td>
+                        <td style="font-size: 0.85rem;">{{ order.date }}</td>
+                        <td>{{ order.item_name }}</td>
+                        <td>{{ order.seller_name }}</td>
+                        <td>
+                            {% if order.seller_qr %}
+                                <span style="color: #00b894; font-size: 0.8rem;"><i class="fas fa-check-circle"></i> Linked</span>
+                            {% else %}
+                                <span style="color: #d63031; font-size: 0.8rem;"><i class="fas fa-times-circle"></i> No QR</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if order.payout_status == 'Paid' %}
+                                <button class="btn-disabled"><i class="fas fa-check"></i> Paid</button>
+                            {% else %}
+                                {% if order.seller_qr %}
+                                    {% set qr_url = url_for('static', filename='uploads/' ~ order.seller_qr) %}
+                                    <button class="btn-pay" 
+                                        onclick="openPayoutModal(
+                                            '{{ order.order_id }}', 
+                                            '{{ order.amount }}', 
+                                            '{{ order.date }}',
+                                            '{{ order.item_name }}',
+                                            '{{ order.buyer_name }}',
+                                            '{{ order.seller_name }}',
+                                            '{{ order.seller_email }}',
+                                            '{{ order.seller_upi }}', 
+                                            '{{ qr_url }}'
+                                        )">
+                                        Pay Seller
+                                    </button>
+                                {% else %}
+                                    <button class="btn-disabled">No QR</button>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="payoutModal" class="modal-overlay">
+        <div class="payout-card">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+
+            <div class="modal-details">
+                <h3 style="margin-top: 0; color: #2d3436;">Transaction Details</h3>
+                <p style="color: #aaa; font-size: 0.9rem; margin-bottom: 20px;">Review order before payout.</p>
+                
+                <div class="detail-row">
+                    <span>ORDER ID</span>
+                    <span id="mOrder" style="font-family: monospace;">--</span>
+                </div>
+                <div class="detail-row">
+                    <span>DATE</span>
+                    <span id="mDate">--</span>
+                </div>
+                <div class="detail-row">
+                    <span>ITEM</span>
+                    <span id="mItem" style="color: #00b894; font-weight: bold;">--</span>
+                </div>
+                <div class="detail-row">
+                    <span>AMOUNT COLLECTED</span>
+                    <span id="mAmount">--</span>
+                </div>
+                <br>
+                <h4 style="margin: 0 0 10px 0; font-size: 1rem;">Parties Involved</h4>
+                <div class="detail-row">
+                    <span>BUYER</span>
+                    <span id="mBuyer">--</span>
+                </div>
+                <div class="detail-row">
+                    <span>SELLER (PAYEE)</span>
+                    <span id="mSeller">--</span>
+                </div>
+                <div class="detail-row">
+                    <span>SELLER EMAIL</span>
+                    <span id="mEmail" style="font-size: 0.8rem;">--</span>
+                </div>
+            </div>
+
+            <div class="modal-action">
+                <h4 style="margin-top: 0; color: #636e72;">Scan to Pay</h4>
+                
+                <div class="qr-box">
+                    <img id="mQR" src="" alt="QR">
+                </div>
+                
+                <div class="upi-tag" id="mUPI">--</div>
+
+                <a id="confirmBtn" href="#" class="confirm-btn">
+                    <i class="fas fa-check-double"></i> Confirm Payout
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openPayoutModal(id, amount, date, item, buyer, seller, email, upi, qr) {
+            // Populate Left Side
+            document.getElementById('mOrder').innerText = '#' + id;
+            document.getElementById('mDate').innerText = date;
+            document.getElementById('mItem').innerText = item;
+            document.getElementById('mAmount').innerText = '₹' + amount;
+            document.getElementById('mBuyer').innerText = buyer;
+            document.getElementById('mSeller').innerText = seller;
+            document.getElementById('mEmail').innerText = email;
+
+            // Populate Right Side
+            document.getElementById('mQR').src = qr;
+            document.getElementById('mUPI').innerText = upi;
+            document.getElementById('confirmBtn').href = "/admin/mark_paid/" + id;
+
+            // Show
+            document.getElementById('payoutModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('payoutModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="fade-in" style="margin-top: 20px;">
+
+    <a href="{{ url_for('dashboard_shop') }}"
+        style="text-decoration: none; color: #636e72; display: inline-flex; align-items: center; margin-bottom: 20px; font-weight: 500;">
+        <i class="fas fa-arrow-left" style="margin-right: 8px;"></i> Back to Market
+    </a>
+
+    <div class="product-container">
+
+        <div class="gallery-section">
+            <div class="main-image-frame">
+                {% set img = item.photos[0] if item.photos else item.photo %}
+                <img id="mainImage" src="{{ url_for('static', filename='uploads/' + img) }}" alt="Main Product">
+            </div>
+            {% if item.photos and item.photos|length > 1 %}
+            <div class="thumbnails-row">
+                {% for p in item.photos %}
+                <img src="{{ url_for('static', filename='uploads/' + p) }}" onclick="changeImage(this.src)"
+                    class="thumb-img">
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="details-section">
+            <div class="seller-badge"><i class="fas fa-user-circle"></i> Sold by {{ item.user }}</div>
+            <h1 class="product-title">{{ item.name }}</h1>
+
+            <div class="price-block">
+                {% if item.status == 'sold' %}
+                <span style="color: #00b894; font-size: 1rem;">Final Deal Price</span>
+                <div style="color: #2d3436; font-size: 2.5rem; font-weight: 800;">₹{{ item.final_price }}</div>
+                {% elif item.type == 'auction' %}
+                <span style="color: #636e72; font-size: 1rem;">Current Highest Bid</span>
+                <div style="color: #e17055; font-size: 2.5rem; font-weight: 800;">₹{{ item.highest_bid }}</div>
+                {% else %}
+                <div style="color: #2d3436; font-size: 2.5rem; font-weight: 800;">₹{{ item.price }}</div>
+                {% endif %}
+            </div>
+
+            <p class="description">{{ item.description }}</p>
+            <div class="specs">
+                <div class="spec-item"><span>Quantity</span><strong>{{ item.quantity }}</strong></div>
+                <div class="spec-item"><span>Location</span><strong>{{ item.location }}</strong></div>
+            </div>
+
+            <div class="buy-box">
+
+                {% if item.status == 'sold' and item.payment_status == 'pending' %}
+
+                {% if item.winner == user.email %}
+                <div
+                    style="background: #e3ffe9; padding: 20px; border-radius: 12px; border: 1px solid #00b894; text-align: center;">
+                    <h3 style="margin: 0 0 10px 0; color: #00b894;">🎉 You Won!</h3>
+                    <p style="margin-bottom: 15px;">Please complete the payment.</p>
+                    <a href="{{ url_for('checkout', item_id=item._id|string) }}" class="btn-primary-lg">
+                        <i class="fas fa-credit-card"></i> Pay Now (₹{{ item.final_price }})
+                    </a>
+                </div>
+                {% elif item.user_email == user.email %}
+                <button class="btn-disabled">Waiting for Buyer to Pay...</button>
+                {% else %}
+                <button class="btn-disabled">SOLD - Pending Payment</button>
+                {% endif %}
+
+                {% elif item.status == 'completed' %}
+                <button class="btn-disabled">🚫 SOLD & PAID</button>
+
+                {% elif item.user_email == user.email %}
+                {% if item.type == 'auction' %}
+                <div style="border: 1px solid #eee; padding: 15px; border-radius: 12px; background: #fafafa;">
+                    <h4>Manage Auction</h4>
+                    <p style="font-size: 0.9rem; color: #666;">Highest Bid: ₹{{ item.highest_bid }}</p>
+
+                    {% if item.highest_bidder_email %}
+                    <form action="{{ url_for('accept_bid') }}" method="POST">
+                        <input type="hidden" name="item_id" value="{{ item._id }}">
+
+                        <input type="hidden" name="amount" value="{{ item.highest_bid }}">
+
+                        <input type="hidden" name="bidder_email" value="{{ item.highest_bidder_email }}">
+                        <button type="submit" class="btn-primary-lg" style="background: #2d3436;">
+                            Seal Deal (Sell to Top Bidder)
+                        </button>
+                    </form>
+                    {% else %}
+                    <button class="btn-disabled">No bids yet</button>
+                    {% endif %}
+                </div>
+                {% else %}
+                <button class="btn-disabled">Your Item is Live</button>
+                {% endif %}
+
+                {% else %}
+                {% if item.type == 'fixed' %}
+                <a href="{{ url_for('buy_now', item_id=item._id|string) }}" class="btn-primary-lg">Buy Now</a>
+                {% else %}
+                <form action="{{ url_for('place_bid') }}" method="POST" style="margin-bottom: 10px;">
+                    <input type="hidden" name="item_id" value="{{ item._id }}">
+                    <div style="display:flex; gap:10px;">
+                        <input type="number" name="amount" min="{{ item.highest_bid + 1 }}"
+                            placeholder="Bid ₹{{ item.highest_bid + 1 }}+" class="bid-input" required>
+                        <button type="submit" class="btn-primary-lg">Place Bid</button>
+                    </div>
+                </form>
+                {% endif %}
+
+                <a href="{{ url_for('chat_detail', item_id=item._id|string, partner_email=item.user_email) }}"
+                    class="btn-outline-lg">
+                    <i class="fas fa-comment-alt"></i> Chat Seller
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .product-container {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 50px;
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .main-image-frame {
+        width: 100%;
+        height: 450px;
+        background: #f8f9fa;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .main-image-frame img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+
+    .thumbnails-row {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+        overflow-x: auto;
+    }
+
+    .thumb-img {
+        width: 70px;
+        height: 70px;
+        border-radius: 8px;
+        cursor: pointer;
+        object-fit: cover;
+        opacity: 0.6;
+        transition: 0.2s;
+    }
+
+    .thumb-img:hover {
+        opacity: 1;
+        border: 2px solid #00b894;
+    }
+
+    .details-section {
+        padding: 10px 0;
+    }
+
+    .seller-badge {
+        display: inline-block;
+        background: #f1f2f6;
+        color: #636e72;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        margin-bottom: 15px;
+    }
+
+    .product-title {
+        font-size: 2.2rem;
+        margin: 0 0 15px 0;
+        line-height: 1.2;
+        color: #2d3436;
+    }
+
+    .price-block {
+        margin-bottom: 20px;
+    }
+
+    .description {
+        color: #636e72;
+        line-height: 1.6;
+        margin: 20px 0;
+        font-size: 1rem;
+    }
+
+    .specs {
+        display: flex;
+        gap: 40px;
+        margin: 20px 0;
+        padding: 20px 0;
+        border-top: 1px solid #eee;
+        border-bottom: 1px solid #eee;
+    }
+
+    .spec-item span {
+        display: block;
+        font-size: 0.8rem;
+        color: #aaa;
+        text-transform: uppercase;
+    }
+
+    .spec-item strong {
+        font-size: 1.1rem;
+        color: #2d3436;
+    }
+
+    .btn-primary-lg,
+    .btn-outline-lg,
+    .btn-disabled {
+        display: block;
+        width: 100%;
+        padding: 15px;
+        text-align: center;
+        border-radius: 10px;
+        font-weight: bold;
+        text-decoration: none;
+        font-size: 1rem;
+        margin-bottom: 10px;
+        cursor: pointer;
+        border: none;
+        transition: 0.2s;
+        box-sizing: border-box;
+    }
+
+    .btn-primary-lg {
+        background: #2d3436;
+        color: white;
+    }
+
+    .btn-primary-lg:hover {
+        background: #000;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-lg {
+        background: transparent;
+        border: 2px solid #dfe6e9;
+        color: #2d3436;
+    }
+
+    .btn-outline-lg:hover {
+        border-color: #2d3436;
+    }
+
+    .btn-disabled {
+        background: #eee;
+        color: #aaa;
+        cursor: not-allowed;
+    }
+
+    .bid-input {
+        flex: 1;
+        padding: 15px;
+        border: 2px solid #dfe6e9;
+        border-radius: 10px;
+        font-size: 1rem;
+        outline: none;
+    }
+
+    .bid-input:focus {
+        border-color: #00b894;
+    }
+
+    @media (max-width: 768px) {
+        .product-container {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+    function changeImage(src) { document.getElementById('mainImage').src = src; }
+</script>
+{% endblock %}

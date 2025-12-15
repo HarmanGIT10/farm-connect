@@ -1,0 +1,583 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="shop-container fade-in">
+
+  <header class="shop-header">
+    <div class="header-left">
+      <h1>Marketplace</h1>
+      <p>Fresh produce, seeds, and equipment from verified farmers.</p>
+    </div>
+
+    <div class="header-right">
+      <div class="search-bar">
+        <i class="fas fa-search"></i>
+        <form action="" method="GET" style="flex: 1;">
+            <input type="text" name="search" placeholder="Search for corn, tools, tractors...">
+        </form>
+      </div>
+      <button class="btn-sell" onclick="openUploadModal()">
+        <i class="fas fa-plus"></i> Sell Product
+      </button>
+    </div>
+  </header>
+
+  <div class="tabs-wrapper">
+    <button class="tab active" id="tab-all" onclick="filterItems('all')">Browse All</button>
+    <button class="tab" id="tab-mine" onclick="filterItems('mine')">My Inventory</button>
+  </div>
+
+  <div class="product-grid">
+    {% for item in items %}
+    <a href="{{ url_for('product_details', item_id=item._id|string) }}" class="product-card" data-owner="{{ item.user_email }}">
+      
+      <div class="card-image">
+        {% set img = item.photos[0] if item.photos else item.photo %}
+        {% if img %}
+          <img src="{{ url_for('static', filename='uploads/' + img) }}" loading="lazy" alt="{{ item.name }}">
+        {% else %}
+          <div class="no-image">
+            <i class="fas fa-leaf"></i>
+          </div>
+        {% endif %}
+
+        <div class="badges">
+          {% if item.type == 'auction' %}
+            <span class="badge auction">Auction</span>
+          {% endif %}
+          {% if item.status == 'sold' %}
+            <span class="badge sold">Sold</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card-details">
+        <h3 class="product-title">{{ item.name }}</h3>
+        
+        <div class="product-meta">
+          <span class="location"><i class="fas fa-map-marker-alt"></i> {{ item.location }}</span>
+          <span class="quantity">{{ item.quantity }}</span>
+        </div>
+
+        <div class="product-footer">
+          <div class="price-info">
+            {% if item.type == 'auction' %}
+              <span class="label">Current Bid</span>
+              <span class="price bid">₹{{ item.highest_bid }}</span>
+            {% else %}
+              <span class="label">Price</span>
+              <span class="price">₹{{ item.price }}</span>
+            {% endif %}
+          </div>
+          
+          {% if item.user_email == user.email %}
+            <span class="owner-pill">You</span>
+          {% else %}
+            <div class="view-btn"><i class="fas fa-arrow-right"></i></div>
+          {% endif %}
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+</div>
+
+<div id="uploadModal" class="modal-backdrop">
+  <div class="modal-window">
+    <div class="modal-top">
+      <h2>List a New Item</h2>
+      <button onclick="closeUploadModal()" class="close-btn">&times;</button>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" class="upload-form">
+      
+      <div class="drop-zone">
+        <i class="fas fa-cloud-upload-alt icon"></i>
+        <p>Drag photos here or click to upload</p>
+        <input type="file" name="photos" multiple required>
+      </div>
+
+      <div class="input-group">
+        <label>Product Name</label>
+        <input type="text" name="name" placeholder="e.g. Fresh Organic Tomatoes" required>
+      </div>
+
+      <div class="row">
+        <div class="input-group">
+          <label>Price / Start Bid (₹)</label>
+          <input type="number" name="price" placeholder="0" required>
+        </div>
+        <div class="input-group">
+          <label>Quantity</label>
+          <input type="text" name="quantity" placeholder="e.g. 10 kg" required>
+        </div>
+      </div>
+
+      <div class="row radio-row">
+        <label class="radio-card">
+          <input type="radio" name="type" value="fixed" checked>
+          <div class="radio-content">
+            <i class="fas fa-tag"></i> Fixed Price
+          </div>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="type" value="auction">
+          <div class="radio-content">
+            <i class="fas fa-gavel"></i> Auction
+          </div>
+        </label>
+      </div>
+
+      <div class="input-group">
+        <label>Location</label>
+        <input type="text" name="location" placeholder="City, Region" required>
+      </div>
+
+      <div class="input-group">
+        <label>Description</label>
+        <textarea name="description" rows="2" placeholder="Tell buyers about the quality..."></textarea>
+      </div>
+
+      <button type="submit" class="submit-btn">Publish Listing</button>
+    </form>
+  </div>
+</div>
+
+<style>
+  /* Variables */
+  :root {
+    --primary: #00b894;
+    --primary-hover: #019f7f;
+    --bg-color: #f8f9fa;
+    --text-dark: #2d3436;
+    --text-gray: #636e72;
+    --white: #ffffff;
+    --border-radius: 16px;
+    --shadow-sm: 0 4px 12px rgba(0,0,0,0.05);
+    --shadow-md: 0 8px 24px rgba(0,0,0,0.08);
+  }
+
+  /* Layout */
+  .shop-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  /* Header */
+  .shop-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 40px;
+  }
+
+  .header-left h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin: 0;
+    color: var(--text-dark);
+    letter-spacing: -1px;
+  }
+
+  .header-left p {
+    color: var(--text-gray);
+    margin: 5px 0 0 0;
+    font-size: 1.1rem;
+  }
+
+  .header-right {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+  }
+
+  /* Search Bar */
+  .search-bar {
+    background: var(--white);
+    padding: 12px 20px;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-sm);
+    width: 300px;
+    border: 1px solid #eee;
+  }
+
+  .search-bar input {
+    border: none;
+    outline: none;
+    font-size: 1rem;
+    width: 100%;
+    color: var(--text-dark);
+  }
+
+  .search-bar i { color: #b2bec3; }
+
+  /* Sell Button */
+  .btn-sell {
+    background: var(--text-dark);
+    color: var(--white);
+    border: none;
+    padding: 14px 28px;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-sell:hover {
+    background: #000;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Tabs */
+  .tabs-wrapper {
+    display: flex;
+    gap: 30px;
+    border-bottom: 2px solid #eee;
+    margin-bottom: 30px;
+  }
+
+  .tab {
+    background: none;
+    border: none;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-gray);
+    padding: 15px 0;
+    cursor: pointer;
+    position: relative;
+    transition: 0.3s;
+  }
+
+  .tab:hover { color: var(--text-dark); }
+
+  .tab.active {
+    color: var(--primary);
+  }
+
+  .tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -2px; left: 0; width: 100%; height: 2px;
+    background: var(--primary);
+  }
+
+  /* Grid System */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 30px;
+  }
+
+  /* Product Card */
+  .product-card {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #f0f0f0;
+  }
+
+  .product-card:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Card Image */
+  .card-image {
+    height: 250px;
+    width: 100%;
+    position: relative;
+    background: #f1f2f6;
+    overflow: hidden;
+  }
+
+  .card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+
+  .product-card:hover .card-image img {
+    transform: scale(1.05);
+  }
+
+  .no-image {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    color: #dfe6e9;
+    font-size: 3rem;
+  }
+
+  /* Badges */
+  .badges {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .badge {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: white;
+    backdrop-filter: blur(4px);
+  }
+
+  .badge.auction { background: rgba(231, 76, 60, 0.9); }
+  .badge.sold { background: rgba(45, 52, 54, 0.9); }
+
+  /* Card Content */
+  .card-details {
+    padding: 20px;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .product-title {
+    margin: 0 0 8px 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .product-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    color: var(--text-gray);
+    margin-bottom: 20px;
+  }
+
+  /* Footer & Price */
+  .product-footer {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .price-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .price-info .label {
+    font-size: 0.75rem;
+    color: #b2bec3;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .price-info .price {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--text-dark);
+  }
+
+  .price-info .price.bid {
+    color: #e17055;
+  }
+
+  .view-btn {
+    width: 35px;
+    height: 35px;
+    background: #f1f2f6;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--text-dark);
+    transition: 0.2s;
+  }
+
+  .product-card:hover .view-btn {
+    background: var(--primary);
+    color: white;
+  }
+
+  .owner-pill {
+    background: #dfe6e9;
+    color: var(--text-gray);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  /* === MODAL STYLES === */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .modal-window {
+    background: white;
+    width: 90%;
+    max-width: 550px;
+    border-radius: 24px;
+    padding: 40px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .modal-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+  }
+
+  .modal-top h2 { margin: 0; font-size: 1.8rem; color: var(--text-dark); }
+  .close-btn { background: none; border: none; font-size: 2rem; cursor: pointer; color: #b2bec3; }
+
+  /* Form Elements */
+  .input-group { margin-bottom: 20px; }
+  .input-group label { display: block; font-weight: 600; margin-bottom: 8px; color: var(--text-dark); font-size: 0.95rem; }
+  .input-group input, .input-group textarea {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #f1f2f6;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: 0.2s;
+    outline: none;
+  }
+  
+  .input-group input:focus, .input-group textarea:focus {
+    border-color: var(--primary);
+    background: white;
+  }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  /* Drop Zone */
+  .drop-zone {
+    border: 2px dashed #d1d8e0;
+    border-radius: 16px;
+    padding: 30px;
+    text-align: center;
+    position: relative;
+    background: #fcfcfc;
+    margin-bottom: 25px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .drop-zone:hover { background: #f1f2f6; border-color: var(--primary); }
+  .drop-zone .icon { font-size: 2.5rem; color: var(--primary); margin-bottom: 10px; }
+  .drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  /* Radio Cards */
+  .radio-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+  .radio-card { cursor: pointer; position: relative; }
+  .radio-card input { position: absolute; opacity: 0; }
+  .radio-content {
+    border: 2px solid #f1f2f6;
+    border-radius: 12px;
+    padding: 15px;
+    text-align: center;
+    font-weight: 600;
+    color: var(--text-gray);
+    transition: 0.2s;
+  }
+  .radio-card input:checked + .radio-content {
+    border-color: var(--primary);
+    background: rgba(0, 184, 148, 0.1);
+    color: var(--primary);
+  }
+
+  .submit-btn {
+    width: 100%;
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 16px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .submit-btn:hover { background: var(--primary-hover); transform: translateY(-2px); }
+
+  @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+  
+  /* Mobile Responsive */
+  @media (max-width: 768px) {
+    .header-right { width: 100%; flex-direction: column-reverse; align-items: stretch; }
+    .search-bar { width: 100%; }
+    .shop-header { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+
+<script>
+  const currentUserEmail = "{{ user.email }}";
+
+  function openUploadModal() {
+    document.getElementById('uploadModal').style.display = 'flex';
+  }
+
+  function closeUploadModal() {
+    document.getElementById('uploadModal').style.display = 'none';
+  }
+
+  function filterItems(type) {
+    const cards = document.querySelectorAll('.product-card');
+    const tabAll = document.getElementById('tab-all');
+    const tabMine = document.getElementById('tab-mine');
+
+    // Reset Tabs
+    tabAll.classList.remove('active');
+    tabMine.classList.remove('active');
+
+    if (type === 'mine') {
+      tabMine.classList.add('active');
+      cards.forEach(card => {
+        if(card.dataset.owner === currentUserEmail) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    } else {
+      tabAll.classList.add('active');
+      cards.forEach(card => card.style.display = 'flex');
+    }
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="fade-in" style="background-color: #f0f2f5; min-height: 100vh; padding: 20px 0;">
+    
+    <div class="feed-container">
+        
+        <div class="create-post-card">
+            <div class="cp-top">
+                {% if user.avatar %}
+                    <img src="{{ url_for('static', filename='uploads/' + user.avatar) }}" class="user-avatar">
+                {% else %}
+                    <div class="user-avatar-placeholder">{{ user.name[0] }}</div>
+                {% endif %}
+                
+                <div class="cp-input" onclick="openPostModal()">
+                    What's on your mind, {{ user.name }}?
+                </div>
+            </div>
+            <div class="cp-bottom">
+                <button class="cp-btn" onclick="openPostModal()"><i class="fas fa-video" style="color: #f02849;"></i> Video</button>
+                <button class="cp-btn" onclick="openPostModal()"><i class="fas fa-images" style="color: #45bd62;"></i> Photo</button>
+                <button class="cp-btn"><i class="fas fa-smile" style="color: #f7b928;"></i> Feeling</button>
+            </div>
+        </div>
+
+        {% for post in posts %}
+        <div class="post-card" id="post-{{ post._id }}">
+            
+            <div class="post-header">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    {% if post.avatar %}
+                        <img src="{{ url_for('static', filename='uploads/' + post.avatar) }}" class="post-avatar">
+                    {% else %}
+                        <div class="post-avatar-placeholder">{{ post.author[0] }}</div>
+                    {% endif %}
+                    <div>
+                        <h3 class="post-author">{{ post.author }}</h3>
+                        <span class="post-time">{{ time_ago(post.created_at) }} <i class="fas fa-globe-americas"></i></span>
+                    </div>
+                </div>
+                <button class="post-options"><i class="fas fa-ellipsis-h"></i></button>
+            </div>
+
+            {% if post.content %}
+                <div class="post-text">{{ post.content }}</div>
+            {% endif %}
+
+            {% if post.media %}
+                <div class="post-media">
+                    {% if post.media_type == 'video' %}
+                        <video controls>
+                            <source src="{{ url_for('static', filename='uploads/' + post.media) }}" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                    {% else %}
+                        <img src="{{ url_for('static', filename='uploads/' + post.media) }}" loading="lazy">
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <div class="post-stats">
+                <span><i class="fas fa-thumbs-up" style="color:#1877f2;"></i> {{ post.likes|length }} Likes</span>
+                <span>{{ post.comments|length }} Comments</span>
+            </div>
+
+            <hr style="border:0; border-top:1px solid #eee; margin: 5px 0;">
+
+            <div class="post-actions">
+                <a href="{{ url_for('like_post', post_id=post._id) }}" class="action-btn {% if user.email in post.likes %}active-like{% endif %}">
+                    <i class="far fa-thumbs-up"></i> Like
+                </a>
+                <button class="action-btn" onclick="toggleComments('{{ post._id }}')">
+                    <i class="far fa-comment-alt"></i> Comment
+                </button>
+                <button class="action-btn"><i class="fas fa-share"></i> Share</button>
+            </div>
+
+            <hr style="border:0; border-top:1px solid #eee; margin: 5px 0;">
+
+            <div id="comments-{{ post._id }}" class="comments-section">
+                <form action="{{ url_for('add_comment', post_id=post._id) }}" method="POST" class="comment-input-area">
+                    {% if user.avatar %}
+                        <img src="{{ url_for('static', filename='uploads/' + user.avatar) }}" class="comment-avatar">
+                    {% else %}
+                        <div class="comment-avatar-placeholder">{{ user.name[0] }}</div>
+                    {% endif %}
+                    <div class="input-wrapper">
+                        <input type="text" name="comment_text" placeholder="Write a comment..." required autocomplete="off">
+                        <button type="submit"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </form>
+
+                {% for comment in post.comments %}
+                <div class="comment-row">
+                    {% if comment.avatar %}
+                        <img src="{{ url_for('static', filename='uploads/' + comment.avatar) }}" class="comment-avatar">
+                    {% else %}
+                        <div class="comment-avatar-placeholder">{{ comment.user[0] }}</div>
+                    {% endif %}
+                    <div class="comment-bubble">
+                        <span class="c-user">{{ comment.user }}</span>
+                        <span class="c-text">{{ comment.text }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+        </div>
+        {% endfor %}
+
+    </div>
+</div>
+
+<div id="postModal" class="modal-overlay" style="display:none;">
+    <div class="modal-content post-modal">
+        <div class="modal-header">
+            <h2>Create Post</h2>
+            <span onclick="closePostModal()" class="close-x">&times;</span>
+        </div>
+        <hr>
+        <form method="POST" enctype="multipart/form-data">
+            <div style="padding: 15px;">
+                <div style="display:flex; gap:10px; align-items:center; margin-bottom:15px;">
+                    {% if user.avatar %}
+                        <img src="{{ url_for('static', filename='uploads/' + user.avatar) }}" class="user-avatar">
+                    {% else %}
+                        <div class="user-avatar-placeholder">{{ user.name[0] }}</div>
+                    {% endif %}
+                    <strong>{{ user.name }}</strong>
+                </div>
+                
+                <textarea name="content" placeholder="What's on your mind, {{ user.name }}?" rows="4" style="width:100%; border:none; outline:none; font-size:1.1rem; font-family:inherit; resize:none;"></textarea>
+                
+                <div class="add-to-post">
+                    <span>Add to your post</span>
+                    <div class="atp-icons">
+                        <label for="media-upload" style="cursor:pointer;"><i class="fas fa-images" style="color:#45bd62; font-size:1.5rem;"></i></label>
+                        <input type="file" name="media" id="media-upload" style="display:none;" onchange="previewMedia()">
+                        <i class="fas fa-user-tag" style="color:#1877f2; font-size:1.5rem;"></i>
+                        <i class="fas fa-smile" style="color:#f7b928; font-size:1.5rem;"></i>
+                        <i class="fas fa-map-marker-alt" style="color:#f02849; font-size:1.5rem;"></i>
+                    </div>
+                </div>
+                <div id="preview-area" style="margin-top:10px; text-align:center;"></div>
+            </div>
+            <div style="padding: 15px;">
+                <button type="submit" class="post-submit-btn">Post</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+/* Base Layout */
+.feed-container { max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+/* Create Post Card */
+.create-post-card { background: white; border-radius: 8px; padding: 12px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+.cp-top { display: flex; gap: 10px; margin-bottom: 12px; }
+.cp-input { 
+    background: #f0f2f5; border-radius: 20px; flex: 1; 
+    padding: 10px 15px; color: #65676b; cursor: pointer; 
+}
+.cp-input:hover { background: #e4e6eb; }
+.cp-bottom { display: flex; justify-content: space-between; border-top: 1px solid #e4e6eb; padding-top: 8px; }
+.cp-btn { background: none; border: none; font-weight: 600; color: #65676b; padding: 8px; cursor: pointer; flex:1; border-radius:8px;}
+.cp-btn:hover { background: #f0f2f5; }
+.cp-btn i { margin-right: 8px; }
+
+/* Post Card */
+.post-card { background: white; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); padding-bottom: 5px; }
+.post-header { padding: 12px 16px; display: flex; justify-content: space-between; align-items: flex-start; }
+.post-author { margin: 0; font-size: 0.95rem; font-weight: 600; color: #050505; }
+.post-time { font-size: 0.8rem; color: #65676b; }
+.post-options { background: none; border: none; cursor: pointer; color: #65676b; font-size: 1.2rem; }
+
+.post-text { padding: 4px 16px 16px; font-size: 0.95rem; color: #050505; }
+.post-media { width: 100%; background: black; display: flex; justify-content: center; }
+.post-media img, .post-media video { max-width: 100%; max-height: 600px; width: 100%; object-fit: contain; }
+
+.post-stats { padding: 10px 16px; display: flex; justify-content: space-between; color: #65676b; font-size: 0.9rem; }
+.post-actions { display: flex; padding: 4px; }
+.action-btn { flex: 1; background: white; border: none; padding: 6px; border-radius: 4px; font-weight: 600; color: #65676b; cursor: pointer; text-align: center; text-decoration: none; }
+.action-btn:hover { background: #f0f2f5; }
+.active-like { color: #1877f2; }
+
+/* Comments */
+.comments-section { padding: 8px 16px; }
+.comment-input-area { display: flex; gap: 8px; margin-bottom: 15px; }
+.input-wrapper { background: #f0f2f5; border-radius: 18px; flex: 1; display: flex; padding: 8px 12px; }
+.input-wrapper input { background: transparent; border: none; outline: none; width: 100%; }
+.input-wrapper button { background: none; border: none; cursor: pointer; color: #00b894; }
+
+.comment-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.comment-bubble { background: #f0f2f5; border-radius: 18px; padding: 8px 12px; }
+.c-user { display: block; font-weight: 600; font-size: 0.85rem; color: #050505; }
+.c-text { font-size: 0.9rem; color: #050505; }
+
+/* Avatars */
+.user-avatar, .post-avatar, .comment-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.comment-avatar { width: 32px; height: 32px; }
+.user-avatar-placeholder, .post-avatar-placeholder, .comment-avatar-placeholder { 
+    width: 40px; height: 40px; background: #e4e6eb; border-radius: 50%; 
+    display: flex; align-items: center; justify-content: center; font-weight: bold; color: #050505; 
+}
+.comment-avatar-placeholder { width: 32px; height: 32px; font-size: 0.8rem; }
+
+/* Modal */
+.modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(244,244,244,0.8); z-index: 1000; display:flex; justify-content:center; align-items:center; }
+.post-modal { width: 500px; background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); overflow: hidden; }
+.modal-header { padding: 15px; position: relative; text-align: center; }
+.modal-header h2 { margin: 0; font-size: 1.2rem; }
+.close-x { position: absolute; right: 15px; top: 10px; font-size: 1.5rem; cursor: pointer; background: #e4e6eb; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+
+.add-to-post { border: 1px solid #ccc; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: center; margin-top: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+.atp-icons i { margin-left: 10px; cursor: pointer; }
+.post-submit-btn { width: 100%; background: #1877f2; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; }
+.post-submit-btn:disabled { background: #e4e6eb; color: #bcc0c4; cursor: not-allowed; }
+</style>
+
+<script>
+    function openPostModal() { document.getElementById('postModal').style.display = 'flex'; }
+    function closePostModal() { document.getElementById('postModal').style.display = 'none'; }
+    
+    function previewMedia() {
+        const file = document.getElementById('media-upload').files[0];
+        const preview = document.getElementById('preview-area');
+        if (file) {
+            preview.innerHTML = `<p style="color:#00b894; font-weight:bold;">File selected: ${file.name}</p>`;
+        }
+    }
+
+    function toggleComments(postId) {
+        const section = document.getElementById('comments-' + postId);
+        // Simple toggle logic can be expanded
+        section.scrollIntoView({behavior: "smooth"});
+        document.querySelector(`#comments-${postId} input`).focus();
+    }
+</script>
+{% endblock %}

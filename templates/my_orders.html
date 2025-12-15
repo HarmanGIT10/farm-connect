@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="fade-in" style="max-width: 900px; margin: 0 auto;">
+
+    <h1 style="margin-bottom: 30px; font-size: 2rem;">My Orders & Activity</h1>
+
+    <div class="tabs-container">
+        <button class="tab-btn active" onclick="showTab('pending')">
+            ⚠️ To Pay {% if pending %}<span class="count-badge">{{ pending|length }}</span>{% endif %}
+        </button>
+        <button class="tab-btn" onclick="showTab('purchases')">📦 Purchases</button>
+        <button class="tab-btn" onclick="showTab('sales')">💰 My Sales</button>
+    </div>
+
+    <div id="pending" class="order-section">
+        {% if pending %}
+        <div class="alert-box">
+            <i class="fas fa-info-circle"></i> You have won these items! Complete payment to finalize delivery.
+        </div>
+
+        <div class="grid-list">
+            {% for item in pending %}
+            <div class="order-card pending-card">
+                <div class="card-left">
+                    {% set img = item.photos[0] if item.photos else item.photo %}
+                    {% if img %}
+                    <img src="{{ url_for('static', filename='uploads/' + img) }}">
+                    {% else %}
+                    <div class="no-img"><i class="fas fa-leaf"></i></div>
+                    {% endif %}
+                    <div>
+                        <h3>{{ item.name }}</h3>
+                        <p class="meta">Winning Bid: <strong>₹{{ item.final_price }}</strong></p>
+                        <span class="status-badge warning">Payment Pending</span>
+                    </div>
+                </div>
+                <div class="card-right">
+                    <a href="{{ url_for('checkout', item_id=item._id|string) }}" class="btn-pay">
+                        Credit Card / Online Pay &rarr;
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-check-circle"></i>
+            <p>No pending payments. You're all caught up!</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div id="purchases" class="order-section" style="display: none;">
+        {% if purchases %}
+        <div class="grid-list">
+            {% for order in purchases %}
+            <div class="order-card">
+                <div class="card-left">
+                    {% if order.photo %}
+                    <img src="{{ url_for('static', filename='uploads/' + order.photo) }}">
+                    {% else %}
+                    <div class="no-img"><i class="fas fa-box"></i></div>
+                    {% endif %}
+                    <div>
+                        <h3>{{ order.item_name }}</h3>
+                        <p class="meta">Paid: ₹{{ order.price }} • {{ order.date }}</p>
+                        <span class="status-badge success">Paid Online</span>
+                    </div>
+                </div>
+                <div class="card-right">
+                    <a href="{{ url_for('view_receipt', order_id=order._id|string) }}" class="btn-outline"
+                        style="text-decoration: none; display: inline-block;">
+                        View Receipt
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>You haven't bought anything yet.</p>
+            <a href="{{ url_for('dashboard_shop') }}" class="link">Go to Market</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div id="sales" class="order-section" style="display: none;">
+        {% if sales %}
+        <div class="grid-list">
+            {% for sale in sales %}
+            <div class="order-card">
+                <div class="card-left">
+                    <div class="icon-box"><i class="fas fa-hand-holding-usd"></i></div>
+                    <div>
+                        <h3>{{ sale.item_name }}</h3>
+                        <p class="meta">Sold to: {{ sale.buyer_email }}</p>
+                        <p class="meta">Amount: <strong>₹{{ sale.price }}</strong></p>
+                    </div>
+                </div>
+                <div class="card-right">
+                    <span class="status-badge success">Completed</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>No sales yet. List your crops today!</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<style>
+    /* Tabs */
+    .tabs-container {
+        display: flex;
+        gap: 20px;
+        border-bottom: 2px solid #f0f0f0;
+        margin-bottom: 30px;
+    }
+
+    .tab-btn {
+        background: none;
+        border: none;
+        padding: 15px 0;
+        font-size: 1.1rem;
+        color: #aaa;
+        font-weight: 600;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .tab-btn.active {
+        color: #2d3436;
+    }
+
+    .tab-btn.active::after {
+        content: '';
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background: #00b894;
+        border-radius: 3px;
+    }
+
+    .count-badge {
+        background: #e17055;
+        color: white;
+        padding: 2px 6px;
+        border-radius: 50%;
+        font-size: 0.75rem;
+        margin-left: 5px;
+        vertical-align: middle;
+    }
+
+    /* Alert */
+    .alert-box {
+        background: #fff3cd;
+        color: #856404;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border: 1px solid #ffeeba;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    /* Cards */
+    .grid-list {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .order-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+        border: 1px solid #eee;
+    }
+
+    .pending-card {
+        border-left: 5px solid #e17055;
+    }
+
+    .card-left {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+    }
+
+    .card-left img,
+    .no-img {
+        width: 70px;
+        height: 70px;
+        border-radius: 8px;
+        object-fit: cover;
+    }
+
+    .no-img,
+    .icon-box {
+        background: #f8f9fa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ccc;
+        font-size: 1.5rem;
+    }
+
+    .icon-box {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: #e3ffe9;
+        color: #00b894;
+        font-size: 1.2rem;
+    }
+
+    .card-left h3 {
+        margin: 0 0 5px 0;
+        font-size: 1.1rem;
+        color: #2d3436;
+    }
+
+    .meta {
+        margin: 0 0 8px 0;
+        font-size: 0.9rem;
+        color: #636e72;
+    }
+
+    /* Badges & Buttons */
+    .status-badge {
+        font-size: 0.75rem;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .status-badge.warning {
+        background: #fff3cd;
+        color: #d35400;
+    }
+
+    .status-badge.success {
+        background: #e3ffe9;
+        color: #00b894;
+    }
+
+    .btn-pay {
+        background: #00b894;
+        color: white;
+        text-decoration: none;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: 0.2s;
+        display: inline-block;
+    }
+
+    .btn-pay:hover {
+        background: #008c70;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 184, 148, 0.3);
+    }
+
+    .btn-outline {
+        background: white;
+        border: 1px solid #ddd;
+        padding: 8px 15px;
+        border-radius: 6px;
+        cursor: pointer;
+        color: #555;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 50px;
+        color: #aaa;
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 15px;
+        display: block;
+        color: #eee;
+    }
+
+    .link {
+        color: #00b894;
+        font-weight: bold;
+        text-decoration: none;
+    }
+
+    @media (max-width: 768px) {
+        .order-card {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 20px;
+        }
+
+        .card-right {
+            width: 100%;
+        }
+
+        .btn-pay {
+            width: 100%;
+            text-align: center;
+        }
+    }
+</style>
+
+<script>
+    function showTab(tabName) {
+        // Hide all sections
+        document.querySelectorAll('.order-section').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+        // Show selected
+        document.getElementById(tabName).style.display = 'block';
+        event.currentTarget.classList.add('active');
+    }
+</script>
+{% endblock %}

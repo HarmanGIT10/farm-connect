@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="fade-in" style="max-width: 500px; margin: 50px auto;">
+    <div style="background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center;">
+        
+        <h2 style="color: #2d3436; margin-bottom: 5px;">Review Order</h2>
+        <p style="color: #636e72; margin-bottom: 30px;">Complete your purchase securely via Stripe.</p>
+
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 30px; text-align: left; display: flex; gap: 15px; align-items: center;">
+            {% set img = item.photos[0] if item.photos else item.photo %}
+            <img src="{{ url_for('static', filename='uploads/' + img) }}" style="width: 60px; height: 60px; border-radius: 8px; object-fit: cover;">
+            
+            <div style="flex: 1;">
+                <h4 style="margin: 0; color: #2d3436;">{{ item.name }}</h4>
+                <p style="margin: 0; font-size: 0.9rem; color: #636e72;">Sold by {{ item.user }}</p>
+            </div>
+            
+            <div style="font-size: 1.2rem; font-weight: 800; color: #2d3436;">
+                ₹{{ item.final_price or item.price }}
+            </div>
+        </div>
+
+        <form action="{{ url_for('create_checkout_session', item_id=item._id|string) }}" method="POST">
+            <button type="submit" class="btn-stripe">
+                <i class="fas fa-lock"></i> Pay Securely with Stripe
+            </button>
+        </form>
+
+        <br>
+        <a href="{{ url_for('my_orders') }}" style="color: #999; text-decoration: none; font-size: 0.9rem;">Cancel payment</a>
+    </div>
+</div>
+
+<style>
+    .btn-stripe {
+        width: 100%;
+        padding: 16px;
+        background: #635bff; /* Stripe Purple */
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s;
+        box-shadow: 0 4px 12px rgba(99, 91, 255, 0.2);
+    }
+    .btn-stripe:hover {
+        background: #534ae3;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(99, 91, 255, 0.3);
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FarmConnect</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+
+{% if session.get('user') %}
+<nav class="navbar">
+    <div class="logo">
+        <h2 style="margin:0; color:#00b894;">🌾 FarmConnect</h2>
+    </div>
+
+    <ul class="nav-links">
+        <li>
+            <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <i class="fas fa-home"></i> Home
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('my_chats') }}">
+                <i class="fas fa-comment-dots"></i> Messages
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('dashboard_shop') }}" class="{% if request.endpoint == 'dashboard_shop' %}active{% endif %}">
+                <i class="fas fa-store"></i> Market
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('community') }}" class="{% if request.endpoint == 'community' %}active{% endif %}">
+                <i class="fas fa-users"></i> Social
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('my_orders') }}" class="{% if request.endpoint == 'my_orders' %}active{% endif %}">
+                <i class="fas fa-box"></i> Orders
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('dashboard_profile') }}" class="{% if request.endpoint == 'dashboard_profile' %}active{% endif %}">
+                <i class="fas fa-user-circle"></i> Profile
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('logout') }}" class="logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</div>
+
+<div id="farmBotBtn" onclick="toggleChat()">
+    <i class="fas fa-robot"></i>
+</div>
+
+<div id="farmBotWindow">
+    <div class="chat-header">
+        <span><i class="fas fa-seedling"></i> FarmBot AI</span>
+        <span onclick="toggleChat()" style="cursor: pointer;">&times;</span>
+    </div>
+    <div id="chatMessages" class="chat-body">
+        <div class="bot-msg">Hello! I'm FarmBot. Ask me anything about farming, crops, or prices! 🚜</div>
+    </div>
+    <div class="chat-input-area">
+        <input type="text" id="userInput" placeholder="Ask about wheat, prices..." onkeypress="handleEnter(event)">
+        <button onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+    </div>
+</div>
+
+<style>
+    /* Floating Button */
+    #farmBotBtn {
+        position: fixed; bottom: 30px; right: 30px;
+        width: 60px; height: 60px;
+        background: linear-gradient(135deg, #00b894, #00cec9);
+        color: white; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 24px; cursor: pointer;
+        box-shadow: 0 5px 20px rgba(0,184,148,0.4);
+        transition: transform 0.3s; z-index: 9999;
+    }
+    #farmBotBtn:hover { transform: scale(1.1) rotate(10deg); }
+
+    /* Chat Window */
+    #farmBotWindow {
+        position: fixed; bottom: 100px; right: 30px;
+        width: 350px; height: 450px;
+        background: white; border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        display: none; flex-direction: column; overflow: hidden;
+        z-index: 9999; font-family: 'Segoe UI', sans-serif;
+        border: 1px solid #eee;
+    }
+
+    .chat-header { background: #00b894; color: white; padding: 15px; display: flex; justify-content: space-between; font-weight: bold; }
+    .chat-body { flex: 1; padding: 15px; overflow-y: auto; background: #f9f9f9; display: flex; flex-direction: column; gap: 10px; }
+    
+    .bot-msg, .user-msg { padding: 10px 15px; border-radius: 10px; max-width: 80%; font-size: 0.9rem; line-height: 1.4; }
+    .bot-msg { background: #e3ffe9; color: #2d3436; align-self: flex-start; border-bottom-left-radius: 0; }
+    .user-msg { background: #2d3436; color: white; align-self: flex-end; border-bottom-right-radius: 0; }
+
+    .chat-input-area { padding: 10px; border-top: 1px solid #eee; display: flex; gap: 10px; background: white; }
+    .chat-input-area input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 20px; outline: none; }
+    .chat-input-area button { background: #00b894; color: white; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
+    
+    /* Loading Dots */
+    .typing { color: #aaa; font-style: italic; font-size: 0.8rem; margin-left: 10px; display: none; }
+</style>
+
+<script>
+    function toggleChat() {
+        var win = document.getElementById("farmBotWindow");
+        win.style.display = (win.style.display === "flex") ? "none" : "flex";
+    }
+
+    function handleEnter(e) {
+        if (e.key === 'Enter') sendMessage();
+    }
+
+    async function sendMessage() {
+        var input = document.getElementById("userInput");
+        var msg = input.value.trim();
+        if (!msg) return;
+
+        // 1. Show User Message
+        var chatBody = document.getElementById("chatMessages");
+        chatBody.innerHTML += `<div class="user-msg">${msg}</div>`;
+        input.value = "";
+        chatBody.scrollTop = chatBody.scrollHeight; // Auto scroll
+
+        // 2. Show "Typing..."
+        var loadingDiv = document.createElement("div");
+        loadingDiv.className = "typing";
+        loadingDiv.innerText = "FarmBot is thinking...";
+        loadingDiv.id = "loader";
+        loadingDiv.style.display = "block";
+        chatBody.appendChild(loadingDiv);
+
+        try {
+            // 3. Send to Python Backend
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: msg })
+            });
+            
+            const data = await response.json();
+            
+            // 4. Show AI Response
+            document.getElementById("loader").remove();
+            chatBody.innerHTML += `<div class="bot-msg">${data.reply}</div>`;
+            chatBody.scrollTop = chatBody.scrollHeight;
+
+        } catch (error) {
+            document.getElementById("loader").remove();
+            chatBody.innerHTML += `<div class="bot-msg" style="color:red;">Error connecting.</div>`;
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="fade-in" style="max-width: 1100px; margin: 0 auto; padding-top: 20px;">
+
+    <div class="welcome-banner">
+        <div>
+            <h1>Hello, {{ user.name }}! 👋</h1>
+            <p>Here's what's happening in your farm community today.</p>
+        </div>
+        <a href="{{ url_for('dashboard_shop') }}" class="btn-primary-soft">
+            <i class="fas fa-plus"></i> List Item
+        </a>
+    </div>
+
+    <div class="section-header">
+        <h2>🔥 Trending Community</h2>
+        <a href="{{ url_for('community') }}">View All</a>
+    </div>
+
+    <div class="trending-grid">
+        {% for post in posts %}
+        <div class="trend-card">
+            <div class="trend-header">
+                {% if post.avatar %}
+                    <img src="{{ url_for('static', filename='uploads/' + post.avatar) }}" class="avatar-small">
+                {% else %}
+                    <div class="avatar-placeholder">{{ post.author[0] }}</div>
+                {% endif %}
+                <div>
+                    <strong>{{ post.author }}</strong>
+                    <span>{{ time_ago(post.created_at) }}</span>
+                </div>
+            </div>
+
+            <div class="trend-body">
+                <p>{{ post.content | truncate(80) }}</p>
+                {% if post.media %}
+                    <div class="media-preview">
+                        {% if post.media_type == 'video' %}
+                            <video src="{{ url_for('static', filename='uploads/' + post.media) }}" muted></video>
+                            <div class="play-icon"><i class="fas fa-play"></i></div>
+                        {% else %}
+                            <img src="{{ url_for('static', filename='uploads/' + post.media) }}">
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="trend-footer">
+                <i class="fas fa-thumbs-up" style="color: #1877f2;"></i> {{ post.likes|length }} people liked this
+            </div>
+        </div>
+        {% else %}
+            <div class="empty-box">
+                <p>No posts yet. Be the first to share!</p>
+                <a href="{{ url_for('community') }}" class="btn-sm">Create Post</a>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="section-header" style="margin-top: 40px;">
+        <h2>🥬 Fresh Market Picks</h2>
+        <a href="{{ url_for('dashboard_shop') }}">Browse Market</a>
+    </div>
+
+    <div class="market-grid">
+        {% for item in items %}
+        <a href="{{ url_for('product_details', item_id=item._id|string) }}" class="market-card">
+            <div class="card-img">
+                {% set img = item.photos[0] if item.photos else item.photo %}
+                {% if img %}
+                    <img src="{{ url_for('static', filename='uploads/' + img) }}">
+                {% else %}
+                    <div class="no-img-placeholder"><i class="fas fa-leaf"></i></div>
+                {% endif %}
+                
+                {% if item.type == 'auction' %}
+                    <span class="badge-auction">Bid</span>
+                {% endif %}
+            </div>
+            
+            <div class="card-info">
+                <h3>{{ item.name }}</h3>
+                <div class="price-row">
+                    <span class="price">
+                        {% if item.type == 'auction' %}
+                            ₹{{ item.highest_bid }} <small>(Bid)</small>
+                        {% else %}
+                            ₹{{ item.price }}
+                        {% endif %}
+                    </span>
+                    <span class="location"><i class="fas fa-map-marker-alt"></i> {{ item.location }}</span>
+                </div>
+            </div>
+        </a>
+        {% else %}
+            <div class="empty-box">No items listed yet.</div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<style>
+    /* Hero Section */
+    .welcome-banner {
+        background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 40px;
+        box-shadow: 0 10px 20px rgba(0, 184, 148, 0.2);
+    }
+    .welcome-banner h1 { margin: 0 0 5px 0; font-size: 2rem; }
+    .welcome-banner p { margin: 0; opacity: 0.9; }
+    
+    .btn-primary-soft {
+        background: rgba(255,255,255,0.2);
+        color: white;
+        padding: 12px 25px;
+        border-radius: 30px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: 0.2s;
+        backdrop-filter: blur(5px);
+    }
+    .btn-primary-soft:hover { background: white; color: #00b894; }
+
+    /* Headers */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .section-header h2 { margin: 0; font-size: 1.4rem; color: #2d3436; }
+    .section-header a { color: #00b894; text-decoration: none; font-weight: 600; }
+
+    /* Trending Grid (Community) */
+    .trending-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    
+    .trend-card {
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        border: 1px solid #eee;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        transition: 0.2s;
+    }
+    .trend-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.06); }
+
+    .trend-header { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+    .avatar-small, .avatar-placeholder { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+    .avatar-placeholder { background: #eee; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    .trend-header div { display: flex; flex-direction: column; }
+    .trend-header strong { font-size: 0.95rem; color: #2d3436; }
+    .trend-header span { font-size: 0.75rem; color: #b2bec3; }
+
+    .trend-body p { color: #636e72; font-size: 0.95rem; line-height: 1.5; margin-bottom: 15px; }
+    .media-preview { width: 100%; height: 180px; border-radius: 12px; overflow: hidden; position: relative; background: black; }
+    .media-preview img, .media-preview video { width: 100%; height: 100%; object-fit: cover; }
+    .play-icon { position: absolute; top:50%; left:50%; transform: translate(-50%, -50%); color: white; background: rgba(0,0,0,0.5); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+
+    .trend-footer { margin-top: 15px; font-size: 0.85rem; color: #636e72; display: flex; align-items: center; gap: 5px; }
+
+    /* Market Grid */
+    .market-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+    
+    .market-card {
+        background: white; border-radius: 16px; overflow: hidden;
+        text-decoration: none; color: inherit; border: 1px solid #f0f0f0;
+        transition: 0.2s;
+    }
+    .market-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.06); }
+
+    .card-img { height: 160px; background: #f8f9fa; position: relative; }
+    .card-img img { width: 100%; height: 100%; object-fit: cover; }
+    .no-img-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 2rem; color: #dfe6e9; }
+    
+    .badge-auction { position: absolute; top: 10px; left: 10px; background: rgba(231, 76, 60, 0.9); color: white; padding: 4px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: bold; }
+
+    .card-info { padding: 15px; }
+    .card-info h3 { margin: 0 0 5px 0; font-size: 1rem; color: #2d3436; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .price-row { display: flex; justify-content: space-between; align-items: center; }
+    .price { font-weight: 800; color: #2d3436; }
+    .location { font-size: 0.8rem; color: #b2bec3; }
+
+    .empty-box { width: 100%; padding: 40px; text-align: center; background: #f8f9fa; border-radius: 12px; color: #b2bec3; }
+    .btn-sm { display: inline-block; margin-top: 10px; color: #00b894; font-weight: bold; text-decoration: none; }
+
+    @media (max-width: 768px) {
+        .welcome-banner { flex-direction: column; text-align: center; gap: 15px; }
+        .trending-grid, .market-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
